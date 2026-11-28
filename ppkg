@@ -10946,29 +10946,18 @@ __setup_uppm() {
                 run $sudo pkg install -y curl libnghttp2
                 ;;
             linux)
-                unset ID
-
-                if [ -f /etc/os-release ] ; then
-                    .   /etc/os-release
-
-                    case $ID in
-                        alpine)
-                            run $sudo /sbin/apk update
-                            run $sudo /sbin/apk add g++ gfortran linux-headers
-                            ;;
-                        ubuntu|debian)
-                            run $sudo /usr/bin/apt -y update
-                            run $sudo /usr/bin/apt -y install curl g++ gfortran linux-headers-generic
-                            ;;
-                        openEuler)
-                            run $sudo /usr/bin/dnf -y update
-                            run $sudo /usr/bin/dnf -y install curl gcc-c++ gcc-gfortran
-                            ;;
-                        arch)
-                            run $sudo /sbin/pacman -Syy --noconfirm
-                            run $sudo /sbin/pacman -S   --noconfirm curl gcc base-devel
-                            ;;
-                    esac
+                if test -x    /sbin/apk ; then
+                    run $sudo /sbin/apk update
+                    run $sudo /sbin/apk add g++ gfortran linux-headers
+                elif test -x  /usr/bin/apt ; then
+                    run $sudo /usr/bin/apt -y update
+                    run $sudo /usr/bin/apt -y install curl g++ gfortran linux-headers-generic
+                elif test -x  /usr/bin/dnf ; then
+                    run $sudo /usr/bin/dnf -y update
+                    run $sudo /usr/bin/dnf -y install curl gcc-c++ gcc-gfortran
+                elif test -x  /sbin/pacman ; then
+                    run $sudo /sbin/pacman -Syy --noconfirm
+                    run $sudo /sbin/pacman -S   --noconfirm curl gcc base-devel
                 fi
         esac
     fi
