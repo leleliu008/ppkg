@@ -4307,7 +4307,7 @@ netsurf_buildsystem() {
 waf() {
     PYTHON3=$(command -v python3) || abort 1 "command not found: python3"
 
-    run "$PYTHON3" ./waf configure --prefix=$PACKAGE_INSTALL_DIR $@
+    run "$PYTHON3" ./waf configure --prefix=$PACKAGE_INSTALL_DIR "$@"
     run "$PYTHON3" ./waf build
     run "$PYTHON3" ./waf install
 }
@@ -6171,378 +6171,179 @@ __update_gnu_config() {
     done
 }
 
-# should run in subshell
-install_the_given_native_package() {
-    [ -z "$1" ] && abort 1 "install_the_given_native_package <PACKAGE-NAME> , <PACKAGE-NAME> is unspecified."
+__install_needed_via_uppm() {
+    unset UPPM_INSTALL_ARGS
 
-    unset PACKAGE_SRC_URL
-    unset PACKAGE_SRC_URI
-    unset PACKAGE_SRC_SHA
-
-    unset PACKAGE_DEP_PKG
-    unset PACKAGE_DEP_AUX
-
-    unset PACKAGE_DOPATCH
-    unset PACKAGE_INSTALL
-    unset PACKAGE_DOTWEAK
-
-    if [ "$1" = 'perl-XML-Parser' ] ; then
-        native_package_info_perl_XML_Parser
-    else
-        native_package_info_$1
+    if [ "$DUMP_UPPM" = 1 ] ; then
+        UPPM_INSTALL_ARGS=-v
     fi
 
-    ###########################################
+    step 'install needed packages via uppm'
 
-    for PACKAGE_DEPENDENCY in $PACKAGE_DEP_PKG
+    run "$UPPM" about
+    run "$UPPM" update
+
+    for UPPM_PACKAGE_NAME in "$@"
     do
-        (install_the_given_native_package "$PACKAGE_DEPENDENCY")
-    done
+        run "$UPPM" install "$UPPM_PACKAGE_NAME" $UPPM_INSTALL_ARGS
 
-    ###########################################
+        UPPM_PACKAGE_INSTALLED_DIR="$UPPM_HOME/installed/$UPPM_PACKAGE_NAME"
 
-    printf '\n%b\n' "${COLOR_PURPLE}=>> install native package : $1${COLOR_OFF}"
-
-    if [ -f "$NATIVE_PACKAGE_INSTALLED_ROOT/$1/receipt.txt" ] ; then
-        note "native package '$1' already has been installed, skipped."
-        return 0
-    fi
-
-    ###########################################
-
-    if [ -z "$PACKAGE_DEP_AUX" ] ; then
-        PACKAGE_DEP_AUX='gmake'
-    else
-        PACKAGE_DEP_AUX="gmake $PACKAGE_DEP_AUX"
-    fi
-
-    ###########################################
-
-    if [ -n "$SYSPM" ] ; then
-        run "$SYSPM" about
-        run "$SYSPM" update
-        run "$SYSPM" install $PACKAGE_DEP_AUX
-    else
-        run "$UPPM" about
-        run "$UPPM" update
-
-        for UPPM_PACKAGE_NAME in $PACKAGE_DEP_AUX
-        do
-            run "$UPPM" install "$UPPM_PACKAGE_NAME" "$UPPM_INSTALL_ARGS"
-
-            UPPM_PACKAGE_INSTALLED_DIR="$UPPM_HOME/installed/$UPPM_PACKAGE_NAME"
-
-            if [ -d  "$UPPM_PACKAGE_INSTALLED_DIR/bin" ] ; then
-                PATH="$UPPM_PACKAGE_INSTALLED_DIR/bin:$PATH"
-            fi
-
-            if [ -d  "$UPPM_PACKAGE_INSTALLED_DIR/sbin" ] ; then
-                PATH="$UPPM_PACKAGE_INSTALLED_DIR/sbin:$PATH"
-            fi
-        done
-    fi
-
-    ###########################################
-
-    PACKAGE_INSTALL_UTS=
-    PACKAGE_INSTALL_UTS="$(date +%s)"
-
-    PACKAGE_INSTALL_SHA=
-    PACKAGE_INSTALL_SHA="$(sha256sum_of_str "$1:$PACKAGE_SRC_URL:$$:$PACKAGE_INSTALL_UTS")"
-
-    ###########################################
-
-    PACKAGE_INSTALL_DIR="$NATIVE_PACKAGE_INSTALLED_ROOT/$PACKAGE_INSTALL_SHA"
-
-    PACKAGE_SRC_FILETYPE="$(filetype_from_url "$PACKAGE_SRC_URL")"
-    PACKAGE_SRC_FILENAME="$PACKAGE_SRC_SHA$PACKAGE_SRC_FILETYPE"
-    PACKAGE_SRC_FILEPATH="$PPKG_DOWNLOADS_DIR/$PACKAGE_SRC_FILENAME"
-
-    PACKAGE_WORKING_DIR="$SESSION_DIR/native/$1"
-
-    ###########################################
-
-    # override the default search directory (usually /usr/lib/pkgconfig:/usr/share/pkgconfig)
-    # because we only want to use our own
-    export PKG_CONFIG_LIBDIR="$PACKAGE_WORKING_DIR/lib/pkgconfig"
-    export PKG_CONFIG_PATH="$PACKAGE_WORKING_DIR/lib/pkgconfig:$PKG_CONFIG_PATH"
-    export ACLOCAL_PATH="$PACKAGE_WORKING_DIR/share/aclocal"
-    export CPPFLAGS="-I$PACKAGE_WORKING_DIR/include $CPPFLAGS"
-    export LDFLAGS="-L$PACKAGE_WORKING_DIR/lib -Wl,-rpath,$PACKAGE_INSTALL_DIR/lib $LDFLAGS"
-
-    for DEPENDENT_PACKAGE_NAME in $PACKAGE_DEP_PKG
-    do
-        DEPENDENT_PACKAGE_INSTALLED_DIR="$NATIVE_PACKAGE_INSTALLED_ROOT/$DEPENDENT_PACKAGE_NAME"
-
-        if [ -d  "$DEPENDENT_PACKAGE_INSTALLED_DIR/include" ] ; then
-            CPPFLAGS="-I$DEPENDENT_PACKAGE_INSTALLED_DIR/include $CPPFLAGS"
+        if [ -d  "$UPPM_PACKAGE_INSTALLED_DIR/bin" ] ; then
+            PATH="$UPPM_PACKAGE_INSTALLED_DIR/bin:$PATH"
         fi
 
-        if [ -d  "$DEPENDENT_PACKAGE_INSTALLED_DIR/lib" ] ; then
-            LDFLAGS="-L$DEPENDENT_PACKAGE_INSTALLED_DIR/lib -Wl,-rpath,$DEPENDENT_PACKAGE_INSTALLED_DIR/lib $LDFLAGS"
+        if [ -d  "$UPPM_PACKAGE_INSTALLED_DIR/sbin" ] ; then
+            PATH="$UPPM_PACKAGE_INSTALLED_DIR/sbin:$PATH"
         fi
 
-        if [ -d  "$DEPENDENT_PACKAGE_INSTALLED_DIR/bin" ] ; then
-            PATH="$DEPENDENT_PACKAGE_INSTALLED_DIR/bin:$PATH"
-        fi
-
-        if [ -d  "$DEPENDENT_PACKAGE_INSTALLED_DIR/sbin" ] ; then
-            PATH="$DEPENDENT_PACKAGE_INSTALLED_DIR/sbin:$PATH"
-        fi
-
-        if [ -d          "$DEPENDENT_PACKAGE_INSTALLED_DIR/share/aclocal" ] ; then
-            ACLOCAL_PATH="$DEPENDENT_PACKAGE_INSTALLED_DIR/share/aclocal:$ACLOCAL_PATH"
+        if [ -d          "$UPPM_PACKAGE_INSTALLED_DIR/share/aclocal" ] ; then
+            ACLOCAL_PATH="$UPPM_PACKAGE_INSTALLED_DIR/share/aclocal:$ACLOCAL_PATH"
         fi
 
         for d in lib share
         do
-            DEPENDENT_PACKAGE_PKGCONF_DIR="$DEPENDENT_PACKAGE_INSTALLED_DIR/$d/pkgconfig"
+            UPPM_PACKAGE_PKGCONF_DIR="$UPPM_PACKAGE_INSTALLED_DIR/$d/pkgconfig"
 
-            if [ -d "$DEPENDENT_PACKAGE_PKGCONF_DIR" ] ; then
-                PKG_CONFIG_PATH="$DEPENDENT_PACKAGE_PKGCONF_DIR:$PKG_CONFIG_PATH"
+            if [ -d "$UPPM_PACKAGE_PKGCONF_DIR" ] ; then
+                PKG_CONFIG_PATH="$PKG_CONFIG_PATH:$UPPM_PACKAGE_PKGCONF_DIR"
+                break
+            fi
+        done
+
+        case $UPPM_PACKAGE_NAME in
+            swig)
+                # https://www.swig.org/Doc4.0/Library.html
+                X="$(ls $UPPM_PACKAGE_INSTALLED_DIR/share/swig/*/swig.swg)"
+                export SWIG_LIB="${X%/*}"
+                ;;
+            file)
+                export MAGIC="$UPPM_PACKAGE_INSTALLED_DIR/share/misc/magic.mgc"
+                ;;
+            docbook-xsl)
+                # http://xmlsoft.org/xslt/xsltproc.html
+                export XML_CATALOG_FILES="$UPPM_PACKAGE_INSTALLED_DIR/catalog.xml"
+                printf '%s\n' "XML_CATALOG_FILES=$XML_CATALOG_FILES"
+        esac
+    done
+}
+
+__install_needed_via_npbuild() {
+    step 'build needed packages locally'
+
+    run "$NPBUILD" $NPBUILD_ARGS "$@"
+
+    for NATIVE_PACKAGE_NAME in "$@"
+    do
+        NATIVE_PACKAGE_INSTALLED_DIR="$NATIVE_PACKAGE_INSTALLED_ROOT/$NATIVE_PACKAGE_NAME"
+
+        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/include" ] ; then
+            CPPFLAGS_FOR_BUILD="$CPPFLAGS_FOR_BUILD -I$NATIVE_PACKAGE_INSTALLED_DIR/include"
+        fi
+
+        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/lib" ] ; then
+            LDFLAGS_FOR_BUILD="$LDFLAGS_FOR_BUILD -L$NATIVE_PACKAGE_INSTALLED_DIR/lib -Wl,-rpath,$NATIVE_PACKAGE_INSTALLED_DIR/lib"
+        fi
+
+        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/bin" ] ; then
+            PATH="$NATIVE_PACKAGE_INSTALLED_DIR/bin:$PATH"
+        fi
+
+        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/sbin" ] ; then
+            PATH="$NATIVE_PACKAGE_INSTALLED_DIR/sbin:$PATH"
+        fi
+
+        if [ -d          "$NATIVE_PACKAGE_INSTALLED_DIR/share/aclocal" ] ; then
+            ACLOCAL_PATH="$NATIVE_PACKAGE_INSTALLED_DIR/share/aclocal:$ACLOCAL_PATH"
+        fi
+
+        for d in lib share
+        do
+            NATIVE_PACKAGE_PKGCONF_DIR="$NATIVE_PACKAGE_INSTALLED_DIR/$d/pkgconfig"
+
+            if [ -d "$NATIVE_PACKAGE_PKGCONF_DIR" ] ; then
+                PKG_CONFIG_PATH="$PKG_CONFIG_PATH:$NATIVE_PACKAGE_PKGCONF_DIR"
                 break
             fi
         done
     done
-
-    ###########################################
-
-    wfetch "$PACKAGE_SRC_URL" --uri="$PACKAGE_SRC_URI" --sha256="$PACKAGE_SRC_SHA" -o "$PACKAGE_SRC_FILEPATH"
-
-    run install -d "$PACKAGE_WORKING_DIR/src"
-    run cd         "$PACKAGE_WORKING_DIR/src"
-
-    run bsdtar xf "$PACKAGE_SRC_FILEPATH" --strip-components=1 --no-same-owner
-
-    ###########################################
-
-    if [ -n  "$PACKAGE_DOPATCH" ] ; then
-        eval "$PACKAGE_DOPATCH"
-    fi
-
-    ###########################################
-
-    if [ -z "$PACKAGE_INSTALL" ] ; then
-        abort 1 "PACKAGE_INSTALL variable is not set for native package '$1'"
-    fi
-
-    case "${PACKAGE_INSTALL%% *}" in
-        configure)
-            __update_gnu_config
-            PACKAGE_INSTALL="run ./$PACKAGE_INSTALL --prefix=$PACKAGE_INSTALL_DIR && run gmake --jobs=$BUILD_NJOBS && run gmake install"
-            ;;
-        config)
-            PACKAGE_INSTALL="run ./$PACKAGE_INSTALL --prefix=$PACKAGE_INSTALL_DIR && run gmake --jobs=$BUILD_NJOBS && run gmake install_sw"
-            ;;
-        perl)
-            PACKAGE_INSTALL="run   $PACKAGE_INSTALL --prefix=$PACKAGE_INSTALL_DIR && run gmake --jobs=$BUILD_NJOBS && run gmake install && run install -d $PACKAGE_INSTALL_DIR"
-            ;;
-        cmake)
-            export CMAKE_GENERATOR='Unix Makefiles'
-            PACKAGE_INSTALL="run $PACKAGE_INSTALL -DCMAKE_INSTALL_PREFIX=$PACKAGE_INSTALL_DIR -DENABLE_TESTING=OFF -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_BUILD_TYPE=Release -S . -B build.d && run cmake --build build.d -- -j$BUILD_NJOBS && run cmake --install build.d"
-            ;;
-        gmake)
-            PACKAGE_INSTALL="run $PACKAGE_INSTALL"
-            ;;
-    esac
-
-    eval "$PACKAGE_INSTALL"
-
-    ###########################################
-
-    run cd "$PACKAGE_INSTALL_DIR"
-
-    ###########################################
-
-    if [ -n  "$PACKAGE_DOTWEAK" ] ; then
-        eval "$PACKAGE_DOTWEAK"
-    fi
-
-    ###########################################
-
-    cat > buildon.yml <<EOF
-os-arch: $NATIVE_PLATFORM_ARCH
-os-type: $NATIVE_PLATFORM_TYPE
-os-libc: $NATIVE_PLATFORM_LIBC
-os-name: $NATIVE_PLATFORM_NAME
-os-vers: $NATIVE_PLATFORM_VERS
-os-ncpu: $NATIVE_PLATFORM_NCPU
-os-euid: $NATIVE_PLATFORM_EUID
-os-egid: $NATIVE_PLATFORM_EGID
-EOF
-
-    ###########################################
-
-    cat > toolchain.txt <<EOF
-     CC='$CC'
-    CXX='$CXX'
-     AS='$AS'
-     LD='$LD'
-     AR='$AR'
- RANLIB='$RANLIB'
-SYSROOT='$SYSROOT'
-EOF
-
-    ###########################################
-
-    cat > receipt.txt <<EOF
-PACKAGE_SRC_URL='$PACKAGE_SRC_URL'
-PACKAGE_SRC_URI='$PACKAGE_SRC_URI'
-PACKAGE_SRC_SHA='$PACKAGE_SRC_SHA'
-
-PACKAGE_DEP_PKG='$PACKAGE_DEP_PKG'
-PACKAGE_DEP_AUX='$PACKAGE_DEP_AUX'
-
-PACKAGE_DOPATCH='$PACKAGE_DOPATCH'
-PACKAGE_DOTWEAK='$PACKAGE_DOTWEAK'
-PACKAGE_INSTALL='$PACKAGE_INSTALL'
-PACKAGE_INSTALL_UTS='$PACKAGE_INSTALL_UTS'
-EOF
-
-    ###########################################
-
-    run cd "$NATIVE_PACKAGE_INSTALLED_ROOT"
-    run ln -s -f -T "$PACKAGE_INSTALL_SHA" "$1"
 }
 
-native_package_info_libz() {
-    PACKAGE_SRC_URL='https://distfiles.macports.org/zlib/zlib-1.3.2.tar.xz'
-    PACKAGE_SRC_SHA='d7a0654783a4da529d1bb793b7ad9c3318020af77667bcae35f95d0e42a792f3'
-    PACKAGE_DEP_AUX='cmake'
-    PACKAGE_INSTALL='cmake -DZLIB_BUILD_TESTING=OFF -DZLIB_BUILD_STATIC=ON -DZLIB_BUILD_SHARED=ON'
-}
+__install_needed_via_pip() {
+    step 'install needed python packages via pip'
 
-native_package_info_libopenssl() {
-    PACKAGE_SRC_URL='https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz'
-    PACKAGE_SRC_SHA='243a86649cf6f23eeb6a2ff2456e09e5d77dd9018a54d3d96b0c6bdd6ba6c7f1'
-    PACKAGE_DEP_AUX='perl'
-    PACKAGE_DOPATCH='
-    case $NATIVE_PLATFORM_ARCH in
-        armv7l) gsed -i "s|armv7-a|armv7-a+fp|g" util/perl/OpenSSL/config.pm
-    esac'
-    PACKAGE_INSTALL='config no-tests no-ssl3 no-ssl3-method no-zlib --libdir=lib --openssldir=etc/ssl'
-    # https://github.com/openssl/openssl/blob/master/INSTALL.md
-}
+    PYTHON3="$(command -v python3 || command -v python3.13 || command -v python3.12 || command -v python3.11 || command -v python3.10)" || abort 1 "command not found: python3"
 
-native_package_info_libtool() {
-    PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/libtool/libtool-2.5.4.tar.xz'
-    PACKAGE_SRC_SHA='f81f5860666b0bc7d84baddefa60d1cb9fa6fceb2398cc3baca6afaa60266675'
-    PACKAGE_INSTALL='configure --disable-ltdl-install'
-    PACKAGE_DEP_AUX='gm4'
-    PACKAGE_DOTWEAK='
-run ln -s libtool    bin/glibtool
-run ln -s libtoolize bin/glibtoolize
-'
-}
-
-native_package_info_texinfo() {
-    PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/texinfo/texinfo-7.3.tar.xz'
-    PACKAGE_SRC_SHA='51f74eb0f51cfa9873b85264dfdd5d46e8957ec95b88f0fb762f63d9e164c72e'
-    PACKAGE_DEP_AUX='perl'
-    PACKAGE_DOPATCH='CFLAGS_FOR_BUILD="$CFLAGS_FOR_BUILD -Doff64_t=off_t"'
-    PACKAGE_INSTALL='configure --with-included-regex --enable-threads=posix --disable-nls'
-}
-
-native_package_info_autoconf() {
-    PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/autoconf/autoconf-2.73.tar.gz'
-    PACKAGE_SRC_SHA='259ddfa3bddc799cfb81489cc0f17dfdf1bd6d1505dda53c0f45ff60d6a4f9a7'
-    PACKAGE_DEP_AUX='perl gm4'
-    PACKAGE_INSTALL='configure'
-}
-
-native_package_info_automake() {
-    PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/automake/automake-1.18.1.tar.xz'
-    PACKAGE_SRC_SHA='168aa363278351b89af56684448f525a5bce5079d0b6842bd910fdd3f1646887'
-    PACKAGE_DEP_AUX='perl'
-    PACKAGE_DEP_PKG='autoconf'
-    PACKAGE_INSTALL='configure'
-}
-
-native_package_info_help2man() {
-    PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/help2man/help2man-1.49.3.tar.xz'
-    PACKAGE_SRC_SHA='4d7e4fdef2eca6afe07a2682151cea78781e0a4e8f9622142d9f70c083a2fd4f'
-    PACKAGE_DEP_AUX='perl'
-    PACKAGE_INSTALL='configure'
-}
-
-native_package_info_libexpat() {
-    PACKAGE_SRC_URL='https://github.com/libexpat/libexpat/releases/download/R_2_7_4/expat-2.7.4.tar.lz'
-    PACKAGE_SRC_SHA='882bb3c124cdfd6d594818276f3ea851b780473a722385150a5793277635fcae'
-    PACKAGE_INSTALL='configure --disable-dependency-tracking --enable-static --enable-shared --without-xmlwf --without-tests --without-examples --without-docbook'
-}
-
-native_package_info_intltool() {
-    PACKAGE_SRC_URL='https://launchpad.net/intltool/trunk/0.51.0/+download/intltool-0.51.0.tar.gz'
-    PACKAGE_SRC_URI='https://distfiles.macports.org/intltool/intltool-0.51.0.tar.gz'
-    PACKAGE_SRC_SHA='67c74d94196b153b774ab9f89b2fa6c6ba79352407037c8c14d5aeb334e959cd'
-    PACKAGE_DEP_PKG='perl-XML-Parser libexpat'
-    PACKAGE_DEP_AUX='perl'
-    PACKAGE_INSTALL='configure'
-}
-
-native_package_info_perl_XML_Parser() {
-    PACKAGE_SRC_URL='https://cpan.metacpan.org/authors/id/T/TO/TODDR/XML-Parser-2.47.tar.gz'
-    PACKAGE_SRC_SHA='ad4aae643ec784f489b956abe952432871a622d4e2b5c619e8855accbfc4d1d8'
-    PACKAGE_DEP_AUX='perl'
-    PACKAGE_DEP_PKG='libexpat'
-    PACKAGE_DOPATCH='
-run export EXPATLIBPATH="$NATIVE_PACKAGE_INSTALLED_ROOT/libexpat/lib"
-run export EXPATINCPATH="$NATIVE_PACKAGE_INSTALLED_ROOT/libexpat/include"
-run gsed -i "\"/check_lib/a not_execute,\"" Makefile.PL
-'
-    if [ "$NATIVE_PLATFORM_TYPE" = macos ] ; then
-        PACKAGE_INSTALL='perl Makefile.PL'
+    if [ -n "$SYSPM" ] ; then
+        wfetch 'https://bootstrap.pypa.io/pip/pip.pyz'
+        run "$PYTHON3" --version
+        run "$PYTHON3" pip.pyz install --user --upgrade --break-system-packages "$@"
     else
-        PACKAGE_INSTALL='perl Makefile.PL LDDLFLAGS="\"-shared -L$NATIVE_PACKAGE_INSTALLED_ROOT/libexpat/lib -Wl,-rpath,$NATIVE_PACKAGE_INSTALLED_ROOT/libexpat/lib\""'
+        run "$PYTHON3" --version
+        run "$PYTHON3" -m pip install --upgrade pip
+        run "$PYTHON3" -m pip install --upgrade "$@"
     fi
 }
 
-native_package_info_libiconv() {
-    PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/libiconv/libiconv-1.19.tar.gz'
-    PACKAGE_SRC_SHA='88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6'
-    PACKAGE_INSTALL='configure --disable-dependency-tracking --enable-static --enable-shared --enable-extra-encodings'
+__install_needed_via_cpan() {
+    step 'install needed perl modules via cpan'
+
+    unset T1
+    unset T2
+
+    for item in "$@"
+    do
+        if [ "$item" = 'XML::Parser' ] ; then
+            T1='XML::Parser'
+        else
+            T2="$T2 $item"
+        fi
+    done
+
+    if [ -n "$T1" ] ; then
+        run "$NPBUILD" $NPBUILD_ARGS perl_XML_Parser
+    fi
+
+    if [ -n "$T2" ] ; then
+        T2="${T2# }"
+    fi
+
+    if [ -n "$T2" ] ; then
+        # Would you like to configure as much as possible automatically? [yes]
+        # https://perldoc.perl.org/cpan#PERL_MM_USE_DEFAULT
+        export PERL_MM_USE_DEFAULT=1
+        run cpan "$T2"
+    fi
+
+    if [ -d "$HOME/perl5/bin" ] ; then
+        # cpan install to default local location
+        bppend_to_PATH "$HOME/perl5/bin"
+    fi
 }
 
-native_package_info_libxml2() {
-    PACKAGE_SRC_URL='https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.3.tar.xz'
-    PACKAGE_SRC_SHA='78262a6e7ac170d6528ebfe2efccdf220191a5af6a6cd61ea4a9a9a5042c7a07'
-    PACKAGE_DEP_PKG='libz libiconv'
-    PACKAGE_DEP_AUX='doxygen'
-    PACKAGE_INSTALL='configure --with-legacy --with-zlib --with-python --with-iconv="$NATIVE_PACKAGE_INSTALLED_ROOT/libiconv" --without-lzma --without-readline --without-coverage --without-debug --enable-ipv6 --enable-static --enable-shared LIBS=-liconv'
-}
+__setup_rust_toolchain() {
+    if command -v cargo > /dev/null && command -v rustc > /dev/null ; then
+        return 0
+    fi
 
-native_package_info_itstool() {
-    PACKAGE_SRC_URL='https://distfiles.macports.org/itstool/itstool-2.0.7.tar.bz2'
-    PACKAGE_SRC_SHA='6b9a7cd29a12bb95598f5750e8763cee78836a1a207f85b74d8b3275b27e87ca'
-    PACKAGE_DEP_PKG='libxml2'
-    PACKAGE_DEP_AUX='python3'
-    PACKAGE_INSTALL='configure'
-    PACKAGE_DOPATCH='
-    export PYTHON="$(command -v python3)"
-    PYTHON_VERSION_XY="$("$PYTHON" -c "import sys; print(\"%d.%d\" % sys.version_info[:2])")"
-    export PYTHONPATH="$NATIVE_PACKAGE_INSTALLED_ROOT/libxml2/lib/python$PYTHON_VERSION_XY/site-packages"
-    '
-    PACKAGE_DOTWEAK='
-mv bin/itstool bin/itstool.py
-cat > bin/itstool <<EOF
-#!/bin/sh
-export PYTHONPATH="$PYTHONPATH"
-exec "$PYTHON" "$PACKAGE_INSTALL_DIR/bin/itstool.py" "\$@"
-EOF
-chmod +x bin/itstool
-    '
-}
+    if [ "$GITHUB_ACTIONS" = true ] && [ "$CROSS_COMPILING" != 1 ] && [ -f /sbin/apk ] && [ -x /sbin/apk ] ; then
+        run $sudo /sbin/apk update
+        run $sudo /sbin/apk add rust cargo
+    elif [ "$NATIVE_PLATFORM_TYPE" = openbsd ] ; then
+        # https://github.com/rust-lang/rustup/issues/2377
+        # https://github.com/rust-lang/rustup/issues/2168
+        run $sudo pkg_add rust
+    else
+        # https://www.rust-lang.org/tools/install
+        note "${COLOR_GREEN}cargo rustc${COLOR_OFF} ${COLOR_YELLOW}commands are required, but it was not found, let's install it.${COLOR_OFF}"
 
-native_package_info_autoconf_archive() {
-    PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/autoconf-archive/autoconf-archive-2024.10.16.tar.xz'
-    PACKAGE_SRC_SHA='7bcd5d001916f3a50ed7436f4f700e3d2b1bade3ed803219c592d62502a57363'
-    PACKAGE_INSTALL='configure'
-}
+        wfetch 'https://sh.rustup.rs' -o rustup-init.sh
 
-native_package_info_netsurf_buildsystem() {
-    PACKAGE_SRC_URL='https://download.netsurf-browser.org/libs/releases/buildsystem-1.10.tar.gz'
-    PACKAGE_SRC_SHA='3d3e39d569e44677c4b179129bde614c65798e2b3e6253160239d1fd6eae4d79'
-    PACKAGE_INSTALL='gmake install "PREFIX=$PACKAGE_INSTALL_DIR"'
+        run bash rustup-init.sh -y && {
+            export CARGO_HOME="$HOME/.cargo"
+            export PATH="$CARGO_HOME/bin:$PATH"
+        }
+    fi
 }
 
 # }}}
@@ -6961,6 +6762,14 @@ $DOT_CONTENT
 
     #########################################################################################
 
+    NPBUILD_ARGS="-j $BUILD_NJOBS --uppm $UPPM --prefix $NATIVE_PACKAGE_INSTALLED_ROOT --download-dir $PPKG_DOWNLOADS_DIR --session-dir $SESSION_DIR"
+
+    if [ -n "$PPKG_URLMAP" ] ; then
+        NPBUILD_ARGS="$NPBUILD_ARGS --urlmap $PPKG_URLMAP"
+    fi
+
+    #########################################################################################
+
     if [ "$PACKAGE_USE_GMAKE" = 1 ] && [ "$EXPORT_COMPILE_COMMANDS_JSON" = 1 ] && [ "$BEAR_ENABLED" = 1 ] ; then
         PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP bear"
     fi
@@ -6974,237 +6783,135 @@ $DOT_CONTENT
     unset PACKAGE_DEP_AUX_LIBZ
     unset PACKAGE_DEP_AUX_LIBOPENSSL
 
-    # these native packages would be built from source locally due to they are not relocatable or libraries
-    unset PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY
-
     #########################################################################################
-
-    NEEDED_EXTRA_AUX_TOOLS='pkg-config patchelf tree'
 
     if [ -n "$SYSPM" ] ; then
         step 'install needed packages via syspm'
 
         run "$SYSPM" about
         run "$SYSPM" update
-        run "$SYSPM" install $PACKAGE_DEP_UPP $NEEDED_EXTRA_AUX_TOOLS
-    else
-        PACKAGE_DEP_AUX="$PACKAGE_DEP_UPP"
-        PACKAGE_DEP_UPP=
+        run "$SYSPM" install $PACKAGE_DEP_UPP pkg-config patchelf tree
 
-        for UPPM_PACKAGE_NAME in $PACKAGE_DEP_AUX
+        if [ "$PACKAGE_USE_GO" = 1 ] ; then
+            [ -f "$NATIVE_PACKAGE_INSTALLED_ROOT/golang/version.txt" ] || {
+                run cd "$SESSION_DIR"
+
+                wfetch 'https://go.dev/dl/?mode=json' -o golang.json --no-buffer
+
+                GOLANG_VERSION="$(jq -r '.[0].version' golang.json)"
+
+                if [ -z "$GOLANG_VERSION" ] ; then
+                    abort 1 'invalid golang.json, can not get golang version.'
+                fi
+
+                case $NATIVE_PLATFORM_TYPE in
+                    macos)
+                        OSNAME=darwin
+                        ;;
+                    dragonflybsd)
+                        OSNAME=dragonfly
+                        ;;
+                    *)  OSNAME="$NATIVE_PLATFORM_TYPE"
+                esac
+
+                case $NATIVE_PLATFORM_ARCH in
+                    x86_64)
+                        OSARCH=amd64
+                        ;;
+                    aarch64)
+                        OSARCH=arm64
+                        ;;
+                    loongarch64)
+                        OSARCH=loong64
+                        ;;
+                    *)  OSARCH="$NATIVE_PLATFORM_ARCH"
+                esac
+
+                GOLANG_TARBALL_FILENAME="$GOLANG_VERSION.$OSNAME-$OSARCH.tar.gz"
+
+                GOLANG_TARBALL_SHA256SUM="$(jq -r ".[0] | .files[] | select(.filename == \"$GOLANG_TARBALL_FILENAME\") | \"\(.sha256)\"" golang.json)"
+
+                if [ -z "$GOLANG_TARBALL_SHA256SUM" ] ; then
+                    abort 1 "invalid golang.json, can not get sha256sum of $GOLANG_TARBALL_FILENAME"
+                fi
+
+                run cd -
+
+                GOLANG_TARBALL_FILEPATH="$PPKG_DOWNLOADS_DIR/$GOLANG_TARBALL_SHA256SUM.tgz"
+
+                GOLANG_TARBALL_FETCHURL="https://go.dev/dl/$GOLANG_TARBALL_FILENAME"
+
+                wfetch "$GOLANG_TARBALL_FETCHURL" --sha256="$GOLANG_TARBALL_SHA256SUM" -o "$GOLANG_TARBALL_FILEPATH"
+
+                GOLANG_INSTALL_UTS="$(date +%s)"
+
+                GOLANG_INSTALL_SHA="$(
+{
+    sha256sum <<EOF
+$$:$GOLANG_INSTALL_UTS
+EOF
+} | cut -d ' ' -f1)"
+
+                run cd "$NATIVE_PACKAGE_INSTALLED_ROOT"
+
+                run install -d "$GOLANG_INSTALL_SHA"
+
+                run bsdtar xf "$GOLANG_TARBALL_FILEPATH" -C "$GOLANG_INSTALL_SHA" --strip-components 1 --no-same-owner
+
+                printf '%s\n' "$GOLANG_VERSION" > "$GOLANG_INSTALL_SHA/version.txt"
+
+                run ln -s -r -f -T "$GOLANG_INSTALL_SHA" golang
+
+                run cd -
+            }
+
+            PATH="$NATIVE_PACKAGE_INSTALLED_ROOT/golang/bin:$PATH"
+        fi
+    else
+        unset T1
+        unset T2
+
+        for UPPM_PACKAGE_NAME in $PACKAGE_DEP_UPP pkg-config patchelf tree
         do
             case $UPPM_PACKAGE_NAME in
                 libz)
                     PACKAGE_DEP_AUX_LIBZ=1
-                    PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY libz"
+                    T2="$T2 libz"
                     ;;
                 libopenssl)
                     PACKAGE_DEP_AUX_LIBOPENSSL=1
-                    PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY libopenssl"
+                    T2="$T2 libopenssl"
                     ;;
                 automake)
-                    PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY autoconf automake"
-                    PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gmake gm4"
+                    T1="$T1 perl gmake gm4"
+                    T2="$T2 autoconf automake"
                     ;;
                 autoconf|libtool|texinfo|help2man|intltool)
-                    PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY $UPPM_PACKAGE_NAME"
-                    PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gmake gm4"
+                    T1="$T1 perl gmake gm4"
+                    T2="$T2 $UPPM_PACKAGE_NAME"
                     ;;
                 itstool)
-                    PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY itstool"
-                    PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl python3"
+                    T1="$T1 perl python3"
+                    T2="$T2 itstool"
                     ;;
                 autoconf-archive)
-                    PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY autoconf_archive"
+                    T2="$T2 autoconf_archive"
                     ;;
                 netsurf_buildsystem)
-                    PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY $UPPM_PACKAGE_NAME"
+                    T2="$T2 $UPPM_PACKAGE_NAME"
                     ;;
-                *)  PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP $UPPM_PACKAGE_NAME"
+                *)  T1="$T1 $UPPM_PACKAGE_NAME"
             esac
         done
 
-        ####################################################################
-
-        unset UPPM_INSTALL_ARGS
-
-        if [ "$DUMP_UPPM" = 1 ] ; then
-            UPPM_INSTALL_ARGS=-v
-        fi
-
-        ####################################################################
-
-        step 'install needed packages via uppm'
-
-        run "$UPPM" about
-        run "$UPPM" update
-
-        for UPPM_PACKAGE_NAME in $PACKAGE_DEP_UPP $NEEDED_EXTRA_AUX_TOOLS
-        do
-            run "$UPPM" install "$UPPM_PACKAGE_NAME" $UPPM_INSTALL_ARGS
-
-            UPPM_PACKAGE_INSTALLED_DIR="$UPPM_HOME/installed/$UPPM_PACKAGE_NAME"
-
-            if [ -d  "$UPPM_PACKAGE_INSTALLED_DIR/bin" ] ; then
-                PATH="$UPPM_PACKAGE_INSTALLED_DIR/bin:$PATH"
-            fi
-
-            if [ -d  "$UPPM_PACKAGE_INSTALLED_DIR/sbin" ] ; then
-                PATH="$UPPM_PACKAGE_INSTALLED_DIR/sbin:$PATH"
-            fi
-
-            if [ -d          "$UPPM_PACKAGE_INSTALLED_DIR/share/aclocal" ] ; then
-                ACLOCAL_PATH="$UPPM_PACKAGE_INSTALLED_DIR/share/aclocal:$ACLOCAL_PATH"
-            fi
-
-            for d in lib share
-            do
-                UPPM_PACKAGE_PKGCONF_DIR="$UPPM_PACKAGE_INSTALLED_DIR/$d/pkgconfig"
-
-                if [ -d "$UPPM_PACKAGE_PKGCONF_DIR" ] ; then
-                    PKG_CONFIG_PATH="$PKG_CONFIG_PATH:$UPPM_PACKAGE_PKGCONF_DIR"
-                    break
-                fi
-            done
-
-            case $UPPM_PACKAGE_NAME in
-                swig)
-                    # https://www.swig.org/Doc4.0/Library.html
-                    X="$(ls $UPPM_PACKAGE_INSTALLED_DIR/share/swig/*/swig.swg)"
-                    export SWIG_LIB="${X%/*}"
-                    ;;
-                file)
-                    export MAGIC="$UPPM_PACKAGE_INSTALLED_DIR/share/misc/magic.mgc"
-                    ;;
-                docbook-xsl)
-                    # http://xmlsoft.org/xslt/xsltproc.html
-                    export XML_CATALOG_FILES="$UPPM_PACKAGE_INSTALLED_DIR/catalog.xml"
-                    printf '%s\n' "XML_CATALOG_FILES=$XML_CATALOG_FILES"
-            esac
-        done
+        __install_needed_via_uppm    $T1
+        __install_needed_via_npbuild $T2
     fi
 
-    #########################################################################################
+    [ -n "$PACKAGE_DEP_PYM" ] && __install_needed_via_pip  $PACKAGE_DEP_PYM
+    [ -n "$PACKAGE_DEP_PLM" ] && __install_needed_via_cpan $PACKAGE_DEP_PLM
 
-    for NATIVE_PACKAGE_NAME in $PACKAGE_DEP_AUX_NEED_TO_BUILD_LOCALLY
-    do
-        (install_the_given_native_package "$NATIVE_PACKAGE_NAME")
-
-        NATIVE_PACKAGE_INSTALLED_DIR="$NATIVE_PACKAGE_INSTALLED_ROOT/$NATIVE_PACKAGE_NAME"
-
-        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/include" ] ; then
-            CPPFLAGS_FOR_BUILD="$CPPFLAGS_FOR_BUILD -I$NATIVE_PACKAGE_INSTALLED_DIR/include"
-        fi
-
-        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/lib" ] ; then
-            LDFLAGS_FOR_BUILD="$LDFLAGS_FOR_BUILD -L$NATIVE_PACKAGE_INSTALLED_DIR/lib -Wl,-rpath,$NATIVE_PACKAGE_INSTALLED_DIR/lib"
-        fi
-
-        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/bin" ] ; then
-            PATH="$NATIVE_PACKAGE_INSTALLED_DIR/bin:$PATH"
-        fi
-
-        if [ -d  "$NATIVE_PACKAGE_INSTALLED_DIR/sbin" ] ; then
-            PATH="$NATIVE_PACKAGE_INSTALLED_DIR/sbin:$PATH"
-        fi
-
-        if [ -d          "$NATIVE_PACKAGE_INSTALLED_DIR/share/aclocal" ] ; then
-            ACLOCAL_PATH="$NATIVE_PACKAGE_INSTALLED_DIR/share/aclocal:$ACLOCAL_PATH"
-        fi
-
-        for d in lib share
-        do
-            NATIVE_PACKAGE_PKGCONF_DIR="$NATIVE_PACKAGE_INSTALLED_DIR/$d/pkgconfig"
-
-            if [ -d "$NATIVE_PACKAGE_PKGCONF_DIR" ] ; then
-                PKG_CONFIG_PATH="$PKG_CONFIG_PATH:$NATIVE_PACKAGE_PKGCONF_DIR"
-                break
-            fi
-        done
-    done
-
-    #########################################################################################
-
-    [ -n "$PACKAGE_DEP_PYM" ] && {
-        step 'install needed python packages via pip'
-
-        PYTHON3="$(command -v python3 || command -v python3.13 || command -v python3.12 || command -v python3.11 || command -v python3.10)" || abort 1 "command not found: python3"
-
-        if [ -n "$SYSPM" ] ; then
-            wfetch 'https://bootstrap.pypa.io/pip/pip.pyz'
-            run "$PYTHON3" --version
-            run "$PYTHON3" pip.pyz install --user --upgrade --break-system-packages "$PACKAGE_DEP_PYM"
-        else
-            run "$PYTHON3" --version
-            run "$PYTHON3" -m pip install --upgrade pip
-            run "$PYTHON3" -m pip install --upgrade "$PACKAGE_DEP_PYM"
-        fi
-    }
-
-    #########################################################################################
-
-    [ -n "$PACKAGE_DEP_PLM" ] && {
-        step 'install needed perl modules via cpan'
-
-        unset PACKAGE_DEP_PLM_T1
-        unset PACKAGE_DEP_PLM_T2
-
-        for item in $PACKAGE_DEP_PLM
-        do
-            if [ "$item" = 'XML::Parser' ] ; then
-                PACKAGE_DEP_PLM_T1='XML::Parser'
-            else
-                PACKAGE_DEP_PLM_T2="$PACKAGE_DEP_PLM_T2 $item"
-            fi
-        done
-
-        if [ -n "$PACKAGE_DEP_PLM_T1" ] ; then
-            (install_the_given_native_package perl_XML_Parser)
-        fi
-
-        if [ -n "$PACKAGE_DEP_PLM_T2" ] ; then
-            PACKAGE_DEP_PLM_T2="${PACKAGE_DEP_PLM_T2# }"
-        fi
-
-        if [ -n "$PACKAGE_DEP_PLM_T2" ] ; then
-            # Would you like to configure as much as possible automatically? [yes]
-            # https://perldoc.perl.org/cpan#PERL_MM_USE_DEFAULT
-            export PERL_MM_USE_DEFAULT=1
-            run cpan "$PACKAGE_DEP_PLM_T2"
-        fi
-
-        if [ -d "$HOME/perl5/bin" ] ; then
-            # cpan install to default local location
-            bppend_to_PATH "$HOME/perl5/bin"
-        fi
-    }
-
-    #########################################################################################
-
-    [ "$PACKAGE_USE_CARGO" = 1 ] && {
-        if command -v cargo > /dev/null && command -v rustc > /dev/null ; then
-            :
-        else
-            if [ "$GITHUB_ACTIONS" = true ] && [ "$CROSS_COMPILING" != 1 ] && [ -f /sbin/apk ] && [ -x /sbin/apk ] ; then
-                run $sudo /sbin/apk update
-                run $sudo /sbin/apk add rust cargo
-            elif [ "$NATIVE_PLATFORM_TYPE" = openbsd ] ; then
-                # https://github.com/rust-lang/rustup/issues/2377
-                # https://github.com/rust-lang/rustup/issues/2168
-                run $sudo pkg_add rust
-            else
-                # https://www.rust-lang.org/tools/install
-                note "${COLOR_GREEN}cargo rustc${COLOR_OFF} ${COLOR_YELLOW}commands are required, but it was not found, let's install it.${COLOR_OFF}"
-
-                wfetch 'https://sh.rustup.rs' -o rustup-init.sh
-
-                run bash rustup-init.sh -y && {
-                    export CARGO_HOME="$HOME/.cargo"
-                    export PATH="$CARGO_HOME/bin:$PATH"
-                }
-            fi
-        fi
-    }
+    [ "$PACKAGE_USE_CARGO" = 1 ] && __setup_rust_toolchain
 
     #########################################################################################
 
@@ -7327,55 +7034,56 @@ dofetch() {
 $PACKAGE_DOFETCH
 }"
         dofetch
+    fi
+
+    if [ -z "$PACKAGE_SRC_URL" ] ; then
+        if [ -n "$PACKAGE_GIT_URL" ] ; then
+            unset GIT_FETCH_URL
+
+            if [ -z "$PPKG_URLMAP" ] ; then
+                GIT_FETCH_URL="$PACKAGE_GIT_URL"
+            else
+                GIT_FETCH_URL="$("$PPKG_URLMAP" "$PACKAGE_GIT_URL")" || return 1
+            fi
+
+            if [ -z "$PACKAGE_GIT_SHA" ] ; then
+                if [ -z "$PACKAGE_GIT_REF" ] ; then
+                    GIT_BRANCH_NAME=master
+                    GIT_REF_SPEC="+HEAD:refs/remotes/origin/master"
+                else
+                    GIT_BRANCH_NAME="$(basename "$PACKAGE_GIT_REF")"
+                    GIT_REF_SPEC="+$PACKAGE_GIT_REF:refs/remotes/origin/$GIT_BRANCH_NAME"
+                fi
+            else
+                GIT_BRANCH_NAME=master
+                GIT_REF_SPEC="+$PACKAGE_GIT_SHA:refs/remotes/origin/master"
+            fi
+
+            if [ -z "$PACKAGE_GIT_NTH" ] ; then
+                PACKAGE_GIT_NTH=1
+            fi
+
+            if [ "$PACKAGE_GIT_NTH" -eq 0 ] ; then
+                if [ -f "$PACKAGE_SRC_FILEPATH/.git/shallow" ] ; then
+                    GIT_FETCH_EXTRA_OPTIONS='--unshallow'
+                else
+                    GIT_FETCH_EXTRA_OPTIONS=
+                fi
+            else
+                GIT_FETCH_EXTRA_OPTIONS="--depth=$PACKAGE_GIT_NTH"
+            fi
+
+            run cd "$PACKAGE_INSTALLING_SRC_DIR"
+
+            run git -c init.defaultBranch=master init
+            run git remote add origin "$GIT_FETCH_URL"
+            run git -c protocol.version=2 fetch --progress $GIT_FETCH_EXTRA_OPTIONS origin "$GIT_REF_SPEC"
+            run git checkout --progress --force -B "$GIT_BRANCH_NAME" "refs/remotes/origin/$GIT_BRANCH_NAME"
+
+            git_submodule_update_recursive
+        fi
     else
         case $PACKAGE_SRC_URL in
-            '')
-                if [ -n "$PACKAGE_GIT_URL" ] ; then
-                    unset GIT_FETCH_URL
-
-                    if [ -z "$PPKG_URLMAP" ] ; then
-                        GIT_FETCH_URL="$PACKAGE_GIT_URL"
-                    else
-                        GIT_FETCH_URL="$("$PPKG_URLMAP" "$PACKAGE_GIT_URL")" || return 1
-                    fi
-
-                    if [ -z "$PACKAGE_GIT_SHA" ] ; then
-                        if [ -z "$PACKAGE_GIT_REF" ] ; then
-                            GIT_BRANCH_NAME=master
-                            GIT_REF_SPEC="+HEAD:refs/remotes/origin/master"
-                        else
-                            GIT_BRANCH_NAME="$(basename "$PACKAGE_GIT_REF")"
-                            GIT_REF_SPEC="+$PACKAGE_GIT_REF:refs/remotes/origin/$GIT_BRANCH_NAME"
-                        fi
-                    else
-                        GIT_BRANCH_NAME=master
-                        GIT_REF_SPEC="+$PACKAGE_GIT_SHA:refs/remotes/origin/master"
-                    fi
-
-                    if [ -z "$PACKAGE_GIT_NTH" ] ; then
-                        PACKAGE_GIT_NTH=1
-                    fi
-
-                    if [ "$PACKAGE_GIT_NTH" -eq 0 ] ; then
-                        if [ -f "$PACKAGE_SRC_FILEPATH/.git/shallow" ] ; then
-                            GIT_FETCH_EXTRA_OPTIONS='--unshallow'
-                        else
-                            GIT_FETCH_EXTRA_OPTIONS=
-                        fi
-                    else
-                        GIT_FETCH_EXTRA_OPTIONS="--depth=$PACKAGE_GIT_NTH"
-                    fi
-
-                    run cd "$PACKAGE_INSTALLING_SRC_DIR"
-
-                    run git -c init.defaultBranch=master init
-                    run git remote add origin "$GIT_FETCH_URL"
-                    run git -c protocol.version=2 fetch --progress $GIT_FETCH_EXTRA_OPTIONS origin "$GIT_REF_SPEC"
-                    run git checkout --progress --force -B "$GIT_BRANCH_NAME" "refs/remotes/origin/$GIT_BRANCH_NAME"
-
-                    git_submodule_update_recursive
-                fi
-                ;;
             dir://*)
                 note "$PACKAGE_SRC_URL is local path, no need to fetch."
                 ;;
@@ -7384,14 +7092,14 @@ $PACKAGE_DOFETCH
                 ;;
             *)  wfetch "$PACKAGE_SRC_URL" --uri="$PACKAGE_SRC_URI" --sha256="$PACKAGE_SRC_SHA" -o "$PACKAGE_SRC_FILEPATH" -p "$PACKAGE_NAME"
         esac
+    fi
 
-        if [ -n    "$PACKAGE_FIX_URL" ] ; then
-            wfetch "$PACKAGE_FIX_URL" --uri="$PACKAGE_FIX_URI" --sha256="$PACKAGE_FIX_SHA" -o "$PACKAGE_FIX_FILEPATH" -p "$PACKAGE_NAME"
-        fi
+    if [ -n    "$PACKAGE_FIX_URL" ] ; then
+        wfetch "$PACKAGE_FIX_URL" --uri="$PACKAGE_FIX_URI" --sha256="$PACKAGE_FIX_SHA" -o "$PACKAGE_FIX_FILEPATH" -p "$PACKAGE_NAME"
+    fi
 
-        if [ -n    "$PACKAGE_RES_URL" ] ; then
-            wfetch "$PACKAGE_RES_URL" --uri="$PACKAGE_RES_URI" --sha256="$PACKAGE_RES_SHA" -o "$PACKAGE_RES_FILEPATH" -p "$PACKAGE_NAME"
-        fi
+    if [ -n    "$PACKAGE_RES_URL" ] ; then
+        wfetch "$PACKAGE_RES_URL" --uri="$PACKAGE_RES_URI" --sha256="$PACKAGE_RES_SHA" -o "$PACKAGE_RES_FILEPATH" -p "$PACKAGE_NAME"
     fi
 
     #########################################################################################
@@ -10979,6 +10687,12 @@ __setup_uppm() {
 
     ##################################################################################
 
+    wfetch 'https://raw.githubusercontent.com/leleliu008/npbuild/master/npbuild' --no-buffer
+
+    chmod +x npbuild
+
+    ##################################################################################
+
     PPKG_CORE_RELEASE_VERSION='2026.11.22'
     PPKG_CORE_RELEASE_TAG="ppkg-core-$PPKG_CORE_RELEASE_VERSION"
     PPKG_CORE_RELEASE_TARBALL_FILENAME="$PPKG_CORE_RELEASE_TAG-$NATIVE_PLATFORM_TARGET.tar.xz"
@@ -11239,7 +10953,7 @@ EOF
     if [ "$1" = '--syspm' ] ; then
         __setup_syspm
     else
-        __setup_uppm
+        __setup_uppm "$@"
     fi
 
     #################################################
@@ -11661,7 +11375,7 @@ NATIVE_PACKAGE_INSTALLED_ROOT="$HOME/.fpliu/native"
 
 ###################################################
 
-PPKG_VERSION=0.30.11
+PPKG_VERSION=0.30.12
 
 PPKG_ARG0="$0"
 PPKG_ARG1="$1"
@@ -11705,6 +11419,8 @@ fi
 ###################################################
 
 ELFTOOL="$PPKG_CORE_DIR/elftool"
+
+NPBUILD="$PPKG_CORE_DIR/npbuild"
 
 ###################################################
 
