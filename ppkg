@@ -1182,7 +1182,7 @@ filetype_from_url() {
     unset PACKAGE_DEP_PLM
 
     # space-separated python packages that are depended by this package when installing, which will be installed via pip3
-    unset PACKAGE_DEP_PYM
+    unset PACKAGE_DEP_PIP
 
     # space-separated   uppm packages that are depended by this package when installing, which will be installed via uppm
     unset PACKAGE_DEP_UPP
@@ -1287,7 +1287,7 @@ filetype_from_url() {
     PACKAGE_DEP_RES="$(yq '.dep-res | select(. != null)' "$PACKAGE_FORMULA_FILEPATH")"
     PACKAGE_DEP_LIB="$(yq '.dep-lib | select(. != null)' "$PACKAGE_FORMULA_FILEPATH")"
     PACKAGE_DEP_UPP="$(yq '.dep-upp | select(. != null)' "$PACKAGE_FORMULA_FILEPATH")"
-    PACKAGE_DEP_PYM="$(yq '.dep-pym | select(. != null)' "$PACKAGE_FORMULA_FILEPATH")"
+    PACKAGE_DEP_PIP="$(yq '.dep-pym | select(. != null)' "$PACKAGE_FORMULA_FILEPATH")"
     PACKAGE_DEP_PLM="$(yq '.dep-plm | select(. != null)' "$PACKAGE_FORMULA_FILEPATH")"
 
     PACKAGE_BSYSTEM="$(yq '.bsystem | select(. != null)' "$PACKAGE_FORMULA_FILEPATH")"
@@ -1664,29 +1664,29 @@ filetype_from_url() {
 
     #########################################################################################
 
-    if [ -n "$PACKAGE_FIX_URL" ] || [ -n "$PACKAGE_PATCHES" ] ; then
-        PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP patch"
-    fi
-
-    [ -n "$PACKAGE_DEP_PYM" ]                && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
-    [ -n "$PACKAGE_DEP_PLM" ]                && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gmake"
-
-    [ "$PACKAGE_USE_AUTOGENSH" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake gm4 perl autoconf automake"
-    [ "$PACKAGE_USE_AUTOTOOLS" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake gm4 perl autoconf automake"
-    [ "$PACKAGE_USE_CONFIGURE" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
-    [ "$PACKAGE_USE_NETSURF"   = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake netsurf_buildsystem"
-    [ "$PACKAGE_USE_MESON"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
-    [ "$PACKAGE_USE_MESON"     = 1 ] && PACKAGE_DEP_PYM="$PACKAGE_DEP_PYM meson"
+    [ "$PACKAGE_USE_GN"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gn"
+    [ "$PACKAGE_USE_GO"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP golang"
+    [ "$PACKAGE_USE_WAF"       = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
+    [ "$PACKAGE_USE_ZIG"       = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP $PACKAGE_BSYSTEM"
+    [ "$PACKAGE_USE_RAKE"      = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ruby"
+    [ "$PACKAGE_USE_MESON"     = 1 ] && PACKAGE_DEP_PIP="$PACKAGE_DEP_PIP meson"
     [ "$PACKAGE_USE_CMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP cmake"
     [ "$PACKAGE_USE_GMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
     [ "$PACKAGE_USE_XMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP xmake"
     [ "$PACKAGE_USE_NINJA"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ninja"
-    [ "$PACKAGE_USE_RAKE"      = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ruby"
-    [ "$PACKAGE_USE_GO"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP golang"
-    [ "$PACKAGE_USE_WAF"       = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
-    [ "$PACKAGE_USE_ZIG"       = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP $PACKAGE_BSYSTEM"
-
+    [ "$PACKAGE_USE_AUTOGENSH" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
+    [ "$PACKAGE_USE_AUTOTOOLS" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
+    [ "$PACKAGE_USE_NETSURF"   = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl netsurf_buildsystem"
     [ "$PACKAGE_USE_CABAL"     = 1 ] && PACKAGE_DEP_PKG="$PACKAGE_DEP_PKG libncurses libffi libgmp libz"
+
+    #########################################################################################
+
+    [ -n "$PACKAGE_DEP_PIP" ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
+    [ -n "$PACKAGE_DEP_PLM" ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gmake"
+
+    if [ -n "$PACKAGE_FIX_URL" ] || [ -n "$PACKAGE_PATCHES" ] ; then
+        PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP patch"
+    fi
 
     #########################################################################################
 
@@ -2007,7 +2007,7 @@ __search_packages() {
         --arg dep_res "$PACKAGE_DEP_RES" \
         --arg dep_lib "$PACKAGE_DEP_LIB" \
         --arg dep_upp "$PACKAGE_DEP_UPP" \
-        --arg dep_pym "$PACKAGE_DEP_PYM" \
+        --arg dep_pym "$PACKAGE_DEP_PIP" \
         --arg dep_plm "$PACKAGE_DEP_PLM" \
         --arg dofetch "$PACKAGE_DOFETCH" \
         --arg ltoable "$PACKAGE_LTOABLE" \
@@ -2115,7 +2115,7 @@ dep-pkg: $PACKAGE_DEP_PKG
 dep-res: $PACKAGE_DEP_RES
 dep-lib: $PACKAGE_DEP_LIB
 dep-upp: $PACKAGE_DEP_UPP
-dep-pym: $PACKAGE_DEP_PYM
+dep-pym: $PACKAGE_DEP_PIP
 dep-plm: $PACKAGE_DEP_PLM
 bsystem: $PACKAGE_BSYSTEM
 binbstd: $PACKAGE_BINBSTD
@@ -2189,7 +2189,7 @@ PACKAGE_DEP_PKG
 PACKAGE_DEP_RES
 PACKAGE_DEP_LIB
 PACKAGE_DEP_UPP
-PACKAGE_DEP_PYM
+PACKAGE_DEP_PIP
 PACKAGE_DEP_PLM
 PACKAGE_CCFLAGS
 PACKAGE_XXFLAGS
@@ -2398,7 +2398,7 @@ EOF
         --arg dep_res "$RECEIPT_PACKAGE_DEP_RES" \
         --arg dep_lib "$RECEIPT_PACKAGE_DEP_LIB" \
         --arg dep_upp "$RECEIPT_PACKAGE_DEP_UPP" \
-        --arg dep_pym "$RECEIPT_PACKAGE_DEP_PYM" \
+        --arg dep_pym "$RECEIPT_PACKAGE_DEP_PIP" \
         --arg dep_plm "$RECEIPT_PACKAGE_DEP_PLM" \
         --arg dofetch "$RECEIPT_PACKAGE_DOFETCH" \
         --arg ltoable "$RECEIPT_PACKAGE_LTOABLE" \
@@ -6908,7 +6908,7 @@ EOF
         __install_needed_via_npbuild $T2
     fi
 
-    [ -n "$PACKAGE_DEP_PYM" ] && __install_needed_via_pip  $PACKAGE_DEP_PYM
+    [ -n "$PACKAGE_DEP_PIP" ] && __install_needed_via_pip  $PACKAGE_DEP_PIP
     [ -n "$PACKAGE_DEP_PLM" ] && __install_needed_via_cpan $PACKAGE_DEP_PLM
 
     [ "$PACKAGE_USE_CARGO" = 1 ] && __setup_rust_toolchain
@@ -9398,7 +9398,7 @@ install_mans() {
     unset RECEIPT_PACKAGE_DEP_RES
     unset RECEIPT_PACKAGE_DEP_LIB
     unset RECEIPT_PACKAGE_DEP_UPP
-    unset RECEIPT_PACKAGE_DEP_PYM
+    unset RECEIPT_PACKAGE_DEP_PIP
     unset RECEIPT_PACKAGE_DEP_PLM
 
     unset RECEIPT_PACKAGE_BSYSTEM
@@ -9468,7 +9468,7 @@ install_mans() {
     RECEIPT_PACKAGE_DEP_RES="$(yq '.dep-res | select(. != null)' "$PACKAGE_RECEIPT_FILEPATH")"
     RECEIPT_PACKAGE_DEP_LIB="$(yq '.dep-lib | select(. != null)' "$PACKAGE_RECEIPT_FILEPATH")"
     RECEIPT_PACKAGE_DEP_UPP="$(yq '.dep-upp | select(. != null)' "$PACKAGE_RECEIPT_FILEPATH")"
-    RECEIPT_PACKAGE_DEP_PYM="$(yq '.dep-pym | select(. != null)' "$PACKAGE_RECEIPT_FILEPATH")"
+    RECEIPT_PACKAGE_DEP_PIP="$(yq '.dep-pym | select(. != null)' "$PACKAGE_RECEIPT_FILEPATH")"
     RECEIPT_PACKAGE_DEP_PLM="$(yq '.dep-plm | select(. != null)' "$PACKAGE_RECEIPT_FILEPATH")"
 
     RECEIPT_PACKAGE_BSYSTEM="$(yq '.bsystem | select(. != null)' "$PACKAGE_RECEIPT_FILEPATH")"

@@ -22,13 +22,17 @@ package_name_transform_from_uppm_to_pkg() {
         pkg-config) printf '%s\n' 'pkgconf' ;;
         perl)     printf '%s\n' 'perl5.40'  ;;
         cmake)
-            FREEBSD_VERSION="$(freebsd-version)"
-            FREEBSD_VERSION_MAJOR="${FREEBSD_VERSION%%.*}"
+            if command -v freebsd-version > /dev/null ; then
+                FREEBSD_VERSION="$(freebsd-version)"
+                FREEBSD_VERSION_MAJOR="${FREEBSD_VERSION%%.*}"
 
-            if [ "$FREEBSD_VERSION_MAJOR" -ge 15 ] ; then
-                printf '%s\n' cmake-core
+                if [ "$FREEBSD_VERSION_MAJOR" -ge 15 ] ; then
+                    printf '%s\n' cmake-core
+                else
+                    printf '%s\n' cmake
+                fi
             else
-                printf '%s\n' cmake
+                    printf '%s\n' cmake
             fi
             ;;
         *)  printf '%s\n' "$1"
