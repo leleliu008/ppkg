@@ -1674,8 +1674,8 @@ filetype_from_url() {
     [ "$PACKAGE_USE_GMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
     [ "$PACKAGE_USE_XMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP xmake"
     [ "$PACKAGE_USE_NINJA"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ninja"
-    [ "$PACKAGE_USE_AUTOGENSH" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
-    [ "$PACKAGE_USE_AUTOTOOLS" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
+    [ "$PACKAGE_USE_AUTOGENSH" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gm4 autoconf automake"
+    [ "$PACKAGE_USE_AUTOTOOLS" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gm4 autoconf automake"
     [ "$PACKAGE_USE_NETSURF"   = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl netsurf_buildsystem"
     [ "$PACKAGE_USE_CABAL"     = 1 ] && PACKAGE_DEP_PKG="$PACKAGE_DEP_PKG libncurses libffi libgmp libz"
 
@@ -6884,12 +6884,7 @@ EOF
                     PACKAGE_DEP_AUX_LIBOPENSSL=1
                     T2="$T2 libopenssl"
                     ;;
-                automake)
-                    T1="$T1 perl gmake gm4"
-                    T2="$T2 autoconf automake"
-                    ;;
-                autoconf|libtool|texinfo|help2man|intltool)
-                    T1="$T1 perl gmake gm4"
+                autoconf|automake|libtool|texinfo|help2man|intltool)
                     T2="$T2 $UPPM_PACKAGE_NAME"
                     ;;
                 itstool)
