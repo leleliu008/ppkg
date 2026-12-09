@@ -4296,8 +4296,8 @@ EOF
 # {{{ netsurf_buildsystem
 
 netsurf_buildsystem() {
-    gmakew install COMPONENT_TYPE=lib-static NSSHARED="$NATIVE_PACKAGE_INSTALLED_ROOT/netsurf_buildsystem/share/netsurf-buildsystem" PREFIX="$PACKAGE_INSTALL_DIR"
-    gmakew install COMPONENT_TYPE=lib-shared NSSHARED="$NATIVE_PACKAGE_INSTALLED_ROOT/netsurf_buildsystem/share/netsurf-buildsystem" PREFIX="$PACKAGE_INSTALL_DIR"
+    gmakew install Q= BUILD_CC="$CC_FOR_BUILD" COMPONENT_TYPE=lib-static NSSHARED="$NATIVE_PACKAGE_INSTALLED_ROOT/netsurf_buildsystem/share/netsurf-buildsystem" PREFIX="$PACKAGE_INSTALL_DIR" OPTCFLAGS="'$CFLAGS $CPPFLAGS'" OPTCXXFLAGS="'$CXXFLAGS $CPPFLAGS'" OPTLDFLAGS="'$LDFLAGS'"
+    gmakew install Q= BUILD_CC="$CC_FOR_BUILD" COMPONENT_TYPE=lib-shared NSSHARED="$NATIVE_PACKAGE_INSTALLED_ROOT/netsurf_buildsystem/share/netsurf-buildsystem" PREFIX="$PACKAGE_INSTALL_DIR" OPTCFLAGS="'$CFLAGS $CPPFLAGS'" OPTCXXFLAGS="'$CXXFLAGS $CPPFLAGS'" OPTLDFLAGS="'$LDFLAGS'"
 }
 
 # }}}
@@ -6851,6 +6851,8 @@ $DOT_CONTENT
 $$:$GOLANG_INSTALL_UTS
 EOF
 } | cut -d ' ' -f1)"
+
+                run install -d "$NATIVE_PACKAGE_INSTALLED_ROOT"
 
                 run cd "$NATIVE_PACKAGE_INSTALLED_ROOT"
 
