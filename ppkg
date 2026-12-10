@@ -10262,7 +10262,7 @@ __setup_syspm_dragonflybsd() {
     SYSPM=pkg
 
     run $sudo pkg update || true
-    run $sudo pkg install -y bash coreutils findutils gawk gsed gnugrep tree jq git curl libnghttp2 gcc go126
+    run $sudo pkg install -y bash coreutils findutils gawk gsed gnugrep tree jq git go126
 
     run ln -s /usr/local/go126/bin/go   bin/go
 
@@ -10299,7 +10299,7 @@ __setup_syspm_freebsd() {
     SYSPM=pkg
 
     #run $sudo pkg update || true
-    run $sudo pkg install -y bash coreutils findutils gawk gsed gnugrep tree jq git curl libnghttp2 gcc
+    run $sudo pkg install -y bash coreutils findutils gawk gsed gnugrep tree jq git
 
     run ln -s /usr/local/go126/bin/go   bin/go
 
@@ -10334,7 +10334,7 @@ __setup_syspm_openbsd() {
     # pkg.m4 is in metaauto package, not in pkgconf package. metaauto package is usually depended by automake-1.16.3 package
 
     # https://man.openbsd.org/pkg_add
-    run $sudo pkg_add bash coreutils findutils gawk gsed ggrep jq git curl libarchive gmake gcc%11
+    run $sudo pkg_add bash coreutils findutils gawk gsed ggrep jq git libarchive gmake
 
     run ln -s /usr/local/bin/python3.11 bin/python3
 
@@ -10393,7 +10393,7 @@ __setup_syspm_netbsd() {
     #esac
 
     run $sudo pkgin -y update
-    run $sudo pkgin -y install bash coreutils findutils gmake gawk gsed grep git curl bsdtar jq gcc13 binutils ca-certificates || {
+    run $sudo pkgin -y install bash coreutils findutils gmake gawk gsed grep git bsdtar jq gcc13 binutils ca-certificates || {
         cat /var/db/pkgin/pkg_install-err.log
         exit 1
     }
