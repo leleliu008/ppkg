@@ -10645,11 +10645,6 @@ __setup_uppm() {
 
     if [ "$GITHUB_ACTIONS" = true ] || [ "$1" = -y ] ; then
         case $NATIVE_PLATFORM_TYPE in
-            dragonflybsd)
-                # libnghttp2 should also be installed, otherwise the following error will be shown
-                # /usr/local/lib/libcurl.so.4: Undefined symbol "nghttp2_option_set_no_rfc9113_leading_and_trailing_ws_validation"
-                run $sudo pkg install -y curl libnghttp2
-                ;;
             linux)
                 if test -x    /sbin/apk ; then
                     run $sudo /sbin/apk update
