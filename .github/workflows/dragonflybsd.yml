@@ -27,8 +27,8 @@ jobs:
           copyback: true
           run: |
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
 
             run id

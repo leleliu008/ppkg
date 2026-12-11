@@ -26,11 +26,9 @@ jobs:
           shell: bash
           run: |
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
-
-            run sudo pkg install -y curl libnghttp2 gcc
 
             run ./ppkg --help
             run ./ppkg --version
