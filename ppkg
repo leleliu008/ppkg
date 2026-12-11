@@ -5771,7 +5771,6 @@ __initialize_environment_variables() {
              CC_FOR_BUILD="$(xcrun --sdk macosx --find clang)"
            OBJC_FOR_BUILD="$(xcrun --sdk macosx --find clang)"
             CXX_FOR_BUILD="$(xcrun --sdk macosx --find clang++)"
-             AS_FOR_BUILD="$(xcrun --sdk macosx --find as)"
              AR_FOR_BUILD="$(xcrun --sdk macosx --find ar)"
          RANLIB_FOR_BUILD="$(xcrun --sdk macosx --find ranlib)"
              LD_FOR_BUILD="$(xcrun --sdk macosx --find ld)"
@@ -5785,7 +5784,6 @@ __initialize_environment_variables() {
              CC_FOR_BUILD="$(command -v gcc || command -v clang   || command -v cc)"   || abort 1 "C Compiler for native build not found."
            OBJC_FOR_BUILD="$(command -v gcc || command -v clang   || command -v objc)" || abort 1 "OBJC Compiler for native build not found."
             CXX_FOR_BUILD="$(command -v g++ || command -v clang++ || command -v c++)"  || abort 1 "C++ Compiler for native build not found."
-             AS_FOR_BUILD="$(command -v as)"      || abort 1 "command not found: as"
              AR_FOR_BUILD="$(command -v ar)"      || abort 1 "command not found: ar"
          RANLIB_FOR_BUILD="$(command -v ranlib)"  || abort 1 "command not found: ranlib"
              LD_FOR_BUILD="$(command -v ld)"      || abort 1 "command not found: ld"
@@ -7354,9 +7352,6 @@ $PACKAGE_DO12345
                     export PATH="$UPPM_HOME/installed/binutils/bin:$PATH"
                 fi
 
-                #export AS="$CC"
-                #export LD="$CC"
-
                 unset SYSROOT
 
                 if false ; then
@@ -8300,7 +8295,6 @@ $PACKAGE_DOBUILD
      CC_FOR_BUILD='$CC_FOR_BUILD'
    OBJC_FOR_BUILD='$OBJC_FOR_BUILD'
     CXX_FOR_BUILD='$CXX_FOR_BUILD'
-     AS_FOR_BUILD='$AS_FOR_BUILD'
      AR_FOR_BUILD='$AR_FOR_BUILD'
  RANLIB_FOR_BUILD='$RANLIB_FOR_BUILD'
      LD_FOR_BUILD='$LD_FOR_BUILD'
@@ -8321,7 +8315,6 @@ EOF
      CC='$CC'
    OBJC='$OBJC'
     CXX='$CXX'
-     AS='$AS'
      AR='$AR'
  RANLIB='$RANLIB'
      LD='$LD'
