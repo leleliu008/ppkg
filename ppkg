@@ -6319,6 +6319,89 @@ __install_needed_via_cpan() {
     fi
 }
 
+__install_latest_golang() {
+    if [ -f  "$NATIVE_PACKAGE_INSTALLED_ROOT/golang/version.txt" ] ; then
+        PATH="$NATIVE_PACKAGE_INSTALLED_ROOT/golang/bin:$PATH"
+        return 0
+    fi
+
+    step 'install latest golang'
+
+    run cd "$SESSION_DIR"
+
+    wfetch 'https://go.dev/dl/?mode=json' -o golang.json --no-buffer
+
+    GOLANG_VERSION="$(jq -r '.[0].version' golang.json)"
+
+    if [ -z "$GOLANG_VERSION" ] ; then
+        abort 1 'invalid golang.json, can not get golang version.'
+    fi
+
+    case $NATIVE_PLATFORM_TYPE in
+        macos)
+            OSNAME=darwin
+            ;;
+        dragonflybsd)
+            OSNAME=dragonfly
+            ;;
+        *)  OSNAME="$NATIVE_PLATFORM_TYPE"
+    esac
+
+    case $NATIVE_PLATFORM_ARCH in
+        x86_64)
+            OSARCH=amd64
+            ;;
+        aarch64)
+            OSARCH=arm64
+            ;;
+        loongarch64)
+            OSARCH=loong64
+            ;;
+        *)  OSARCH="$NATIVE_PLATFORM_ARCH"
+    esac
+
+    GOLANG_TARBALL_FILENAME="$GOLANG_VERSION.$OSNAME-$OSARCH.tar.gz"
+
+    GOLANG_TARBALL_SHA256SUM="$(jq -r ".[0] | .files[] | select(.filename == \"$GOLANG_TARBALL_FILENAME\") | \"\(.sha256)\"" golang.json)"
+
+    if [ -z "$GOLANG_TARBALL_SHA256SUM" ] ; then
+        abort 1 "invalid golang.json, can not get sha256sum of $GOLANG_TARBALL_FILENAME"
+    fi
+
+    run cd -
+
+    GOLANG_TARBALL_FILEPATH="$PPKG_DOWNLOADS_DIR/$GOLANG_TARBALL_SHA256SUM.tgz"
+
+    GOLANG_TARBALL_FETCHURL="https://go.dev/dl/$GOLANG_TARBALL_FILENAME"
+
+    wfetch "$GOLANG_TARBALL_FETCHURL" --sha256="$GOLANG_TARBALL_SHA256SUM" -o "$GOLANG_TARBALL_FILEPATH"
+
+    GOLANG_INSTALL_UTS="$(date +%s)"
+
+    GOLANG_INSTALL_SHA="$(
+{
+sha256sum <<EOF
+$$:$GOLANG_INSTALL_UTS
+EOF
+} | cut -d ' ' -f1)"
+
+    run install -d "$NATIVE_PACKAGE_INSTALLED_ROOT"
+
+    run cd "$NATIVE_PACKAGE_INSTALLED_ROOT"
+
+    run install -d "$GOLANG_INSTALL_SHA"
+
+    run bsdtar xf "$GOLANG_TARBALL_FILEPATH" -C "$GOLANG_INSTALL_SHA" --strip-components 1 --no-same-owner
+
+    printf '%s\n' "$GOLANG_VERSION" > "$GOLANG_INSTALL_SHA/version.txt"
+
+    run ln -s -r -f -T "$GOLANG_INSTALL_SHA" golang
+
+    run cd -
+
+    PATH="$NATIVE_PACKAGE_INSTALLED_ROOT/golang/bin:$PATH"
+}
+
 __setup_rust_toolchain() {
     if command -v cargo > /dev/null && command -v rustc > /dev/null ; then
         return 0
@@ -6791,81 +6874,7 @@ $DOT_CONTENT
         run "$SYSPM" install $PACKAGE_DEP_UPP pkg-config patchelf tree
 
         if [ "$PACKAGE_USE_GO" = 1 ] ; then
-            [ -f "$NATIVE_PACKAGE_INSTALLED_ROOT/golang/version.txt" ] || {
-                run cd "$SESSION_DIR"
-
-                wfetch 'https://go.dev/dl/?mode=json' -o golang.json --no-buffer
-
-                GOLANG_VERSION="$(jq -r '.[0].version' golang.json)"
-
-                if [ -z "$GOLANG_VERSION" ] ; then
-                    abort 1 'invalid golang.json, can not get golang version.'
-                fi
-
-                case $NATIVE_PLATFORM_TYPE in
-                    macos)
-                        OSNAME=darwin
-                        ;;
-                    dragonflybsd)
-                        OSNAME=dragonfly
-                        ;;
-                    *)  OSNAME="$NATIVE_PLATFORM_TYPE"
-                esac
-
-                case $NATIVE_PLATFORM_ARCH in
-                    x86_64)
-                        OSARCH=amd64
-                        ;;
-                    aarch64)
-                        OSARCH=arm64
-                        ;;
-                    loongarch64)
-                        OSARCH=loong64
-                        ;;
-                    *)  OSARCH="$NATIVE_PLATFORM_ARCH"
-                esac
-
-                GOLANG_TARBALL_FILENAME="$GOLANG_VERSION.$OSNAME-$OSARCH.tar.gz"
-
-                GOLANG_TARBALL_SHA256SUM="$(jq -r ".[0] | .files[] | select(.filename == \"$GOLANG_TARBALL_FILENAME\") | \"\(.sha256)\"" golang.json)"
-
-                if [ -z "$GOLANG_TARBALL_SHA256SUM" ] ; then
-                    abort 1 "invalid golang.json, can not get sha256sum of $GOLANG_TARBALL_FILENAME"
-                fi
-
-                run cd -
-
-                GOLANG_TARBALL_FILEPATH="$PPKG_DOWNLOADS_DIR/$GOLANG_TARBALL_SHA256SUM.tgz"
-
-                GOLANG_TARBALL_FETCHURL="https://go.dev/dl/$GOLANG_TARBALL_FILENAME"
-
-                wfetch "$GOLANG_TARBALL_FETCHURL" --sha256="$GOLANG_TARBALL_SHA256SUM" -o "$GOLANG_TARBALL_FILEPATH"
-
-                GOLANG_INSTALL_UTS="$(date +%s)"
-
-                GOLANG_INSTALL_SHA="$(
-{
-    sha256sum <<EOF
-$$:$GOLANG_INSTALL_UTS
-EOF
-} | cut -d ' ' -f1)"
-
-                run install -d "$NATIVE_PACKAGE_INSTALLED_ROOT"
-
-                run cd "$NATIVE_PACKAGE_INSTALLED_ROOT"
-
-                run install -d "$GOLANG_INSTALL_SHA"
-
-                run bsdtar xf "$GOLANG_TARBALL_FILEPATH" -C "$GOLANG_INSTALL_SHA" --strip-components 1 --no-same-owner
-
-                printf '%s\n' "$GOLANG_VERSION" > "$GOLANG_INSTALL_SHA/version.txt"
-
-                run ln -s -r -f -T "$GOLANG_INSTALL_SHA" golang
-
-                run cd -
-            }
-
-            PATH="$NATIVE_PACKAGE_INSTALLED_ROOT/golang/bin:$PATH"
+            __install_latest_golang
         fi
     else
         unset T1
@@ -6899,8 +6908,8 @@ EOF
             esac
         done
 
-        __install_needed_via_uppm    $T1
-        __install_needed_via_npbuild $T2
+        [ -n "$T1" ] && __install_needed_via_uppm    $T1
+        [ -n "$T2" ] && __install_needed_via_npbuild $T2
     fi
 
     [ -n "$PACKAGE_DEP_PIP" ] && __install_needed_via_pip  $PACKAGE_DEP_PIP
