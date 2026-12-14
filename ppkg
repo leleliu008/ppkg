@@ -11586,6 +11586,12 @@ fi
 
 #########################################################################################
 
+# bsdtar: Failed to set default locale
+# bsdtar: Pathname can't be converted from UTF-8 to current locale
+export LANG=en_US.UTF-8
+
+#########################################################################################
+
 case $1 in
     sysinfo) shift; sysinfo "$@" ;;
 
