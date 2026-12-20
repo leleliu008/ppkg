@@ -6873,7 +6873,7 @@ $DOT_CONTENT
         run "$SYSPM" update
         run "$SYSPM" install $PACKAGE_DEP_UPP pkg-config patchelf tree
 
-        if [ "$PACKAGE_USE_GO" = 1 ] ; then
+        if [ "$PACKAGE_USE_GO" = 1 ] && [ "$TARGET_PLATFORM_NAME" != midnightbsd ] ; then
             __install_latest_golang
         fi
     else
