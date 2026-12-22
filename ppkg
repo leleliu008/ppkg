@@ -10714,7 +10714,7 @@ __setup_uppm() {
 
     ##################################################################################
 
-    TAR="$(command -v bsdtar || command -v gtar)" || {
+    TAR="$(command -v bsdtar)" || {
         wfetch "https://github.com/leleliu008/bsdtar.exe/releases/download/2026.07.17/bsdtar-3.8.7-$NATIVE_PLATFORM_TARGET.release" -o bsdtar --no-buffer
         chmod +x bsdtar
         TAR=./bsdtar
