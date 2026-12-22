@@ -10342,11 +10342,11 @@ __setup_syspm_freebsd() {
 __setup_syspm_openbsd() {
     SYSPM=pkg_add
 
-    if [ -z "$sudo" ] ; then
-        printf 'http://ftp.eu.openbsd.org/pub/OpenBSD\n' > /etc/installurl
-    else
-        sudo sh -c 'printf "http://ftp.eu.openbsd.org/pub/OpenBSD\n" > /etc/installurl'
-    fi
+    #if [ -z "$sudo" ] ; then
+    #    printf 'http://ftp.eu.openbsd.org/pub/OpenBSD\n' > /etc/installurl
+    #else
+    #    sudo sh -c 'printf "http://ftp.eu.openbsd.org/pub/OpenBSD\n" > /etc/installurl'
+    #fi
 
     # pkg.m4 is in metaauto package, not in pkgconf package. metaauto package is usually depended by automake-1.16.3 package
 
