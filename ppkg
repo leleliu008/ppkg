@@ -5289,10 +5289,15 @@ __setup_sysroot_openbsd() {
     TARGET_PLATFORM_VERS_MAJOR="$(printf '%s\n' "$TARGET_PLATFORM_VERS" | cut -d. -f1)"
     TARGET_PLATFORM_VERS_MINOR="$(printf '%s\n' "$TARGET_PLATFORM_VERS" | cut -d. -f2)"
 
+    # https://www.openbsd.org/ftp.html
+    # OPENBSD_SERVER='ftp.eu.openbsd.org'
+
+    OPENBSD_SERVER='mirror.fra10.de.leaseweb.net'
+
     for item in base comp
     do
         FILENAME="$TARGET_PLATFORM_SPEC-$item.tgz"
-        URL="https://ftp.eu.openbsd.org/pub/OpenBSD/$TARGET_PLATFORM_VERS/$TARGET_PLATFORM_ARCH/$item$TARGET_PLATFORM_VERS_MAJOR$TARGET_PLATFORM_VERS_MINOR.tgz"
+        URL="https://$OPENBSD_SERVER/pub/OpenBSD/$TARGET_PLATFORM_VERS/$TARGET_PLATFORM_ARCH/$item$TARGET_PLATFORM_VERS_MAJOR$TARGET_PLATFORM_VERS_MINOR.tgz"
         wfetch "$URL" -o "$FILENAME"
         run bsdtar xvf   "$FILENAME" -C "$PPKG_SYSROOT_TMPDIR"
     done
