@@ -10719,9 +10719,13 @@ __setup_uppm() {
 
     ##################################################################################
 
+    unset OPENBSD_TAR
+
     TAR="$(command -v bsdtar)" || {
         if [ "$NATIVE_PLATFORM_TYPE" = netbsd ] && [ -x /usr/bin/tar ] && [ -x /usr/bin/xz ] ; then
             TAR='/usr/bin/tar'
+        elif [ "$NATIVE_PLATFORM_TYPE" = openbsd ] && [ -x /bin/tar ] && [ -x /usr/local/bin/xz ] ; then
+            OPENBSD_TAR=1
         else
             wfetch "https://github.com/leleliu008/bsdtar.exe/releases/download/2026.07.17/bsdtar-3.8.7-$NATIVE_PLATFORM_TARGET.release" -o bsdtar --no-buffer
             chmod +x bsdtar
@@ -10731,7 +10735,13 @@ __setup_uppm() {
 
     ##################################################################################
 
-    run "$TAR" xvf "$PPKG_CORE_RELEASE_TARBALL_FILENAME" --strip-components=1 --no-same-owner
+    if [ "$OPENBSD_TAR" = 1 ] ; then
+        run /usr/local/bin/xz -d "$PPKG_CORE_RELEASE_TARBALL_FILENAME"
+        run /bin/tar xvf ppkg-core-*.tar
+        run mv ppkg-core-*/* .
+    else
+        run "$TAR" xvf "$PPKG_CORE_RELEASE_TARBALL_FILENAME" --strip-components=1 --no-same-owner
+    fi
 
     ##################################################################################
 
