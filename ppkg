@@ -7784,9 +7784,10 @@ EOF
         #-Wl,--no-dynamic-linker
 
         # https://github.com/llvm/llvm-project/commit/118efe7680bdc010ab984f8ae4505699f53bbca6
-        if [ "$TARGET_PLATFORM_NAME" = openbsd ] ; then
-            LDFLAGS="$LDFLAGS -pie"
-        fi
+        case $TARGET_PLATFORM_NAME in
+            openbsd) LDFLAGS="$LDFLAGS -pie" ;;
+            #freebsd) LDFLAGS="$LDFLAGS -no-pie" ;;
+        esac
     fi
 
     ##############################################################################
@@ -8063,6 +8064,8 @@ EOF
         export RUSTFLAGS="-Clinker=$CC -L native=$PACKAGE_INSTALLING_LIB_DIR"
 
         if [ "$PACKAGE_CREATE_FULLY_STATICALLY_LINKED_EXECUTABLE" = 1 ] ; then
+            RUSTFLAGS="$RUSTFLAGS -Ctarget-feature=+crt-static"
+
             if [ "$TARGET_PLATFORM_NAME" != linux ] ; then
                 if [ "$CROSS_COMPILING" = 1 ] ; then
                     LIBCLANG_RT_BUILTINS_FILEPATH="$("$CC" -print-libgcc-file-name)"
@@ -10679,7 +10682,7 @@ __setup_uppm() {
                     run $sudo /usr/bin/apt -y install curl g++ gfortran linux-headers-generic
                 elif test -x  /usr/bin/dnf ; then
                     run $sudo /usr/bin/dnf -y update
-                    run $sudo /usr/bin/dnf -y install curl gcc-c++ gcc-gfortran
+                    run $sudo /usr/bin/dnf -y --allowerasing install curl gcc-c++ gcc-gfortran
                 elif test -x  /sbin/pacman ; then
                     run $sudo /sbin/pacman -Syy --noconfirm
                     run $sudo /sbin/pacman -S   --noconfirm curl gcc base-devel

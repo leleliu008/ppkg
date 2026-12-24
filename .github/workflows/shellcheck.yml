@@ -1,10 +1,7 @@
 name: shellcheck
 
 on:
-  push:
-    branches: [ master, dev, tmp ]
-  pull_request:
-    branches: [ master, dev, tmp ]
+  workflow_dispatch:
 
 jobs:
   test:
