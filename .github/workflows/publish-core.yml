@@ -32,7 +32,7 @@ jobs:
         target-arch: [x86_64, arm64]
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: .github/build-core.sh ${{ needs.base.outputs.release-version }} macos-${{ matrix.target-version }}-${{ matrix.target-arch }}
 
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: curl -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
       - run: chmod +x alpine-chroot-install
@@ -84,23 +84,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['6.4']
+        dragonflybsd-version: ['6.4']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: vmactions/dragonflybsd-vm@v1
         with:
-          release: "${{ matrix.target-version }}.2"
+          release: "${{ matrix.dragonflybsd-version }}.2"
           usesh: true
           sync: rsync
           copyback: true
-          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} dragonflybsd-${{ matrix.target-version }}-x86_64
+          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64
 
       - uses: actions/upload-artifact@v6
         with:
-          name: ppkg-core-${{ needs.base.outputs.release-version }}-dragonflybsd-${{ matrix.target-version }}-x86_64.tar.xz
-          path: ppkg-core-${{ needs.base.outputs.release-version }}-dragonflybsd-${{ matrix.target-version }}-x86_64.tar.xz
+          name: ppkg-core-${{ needs.base.outputs.release-version }}-dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64.tar.xz
+          path: ppkg-core-${{ needs.base.outputs.release-version }}-dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64.tar.xz
 
 
   midnightbsd:
@@ -111,22 +111,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['4.0']
+        midnightbsd-version: ['4.0.4']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: cross-platform-actions/action@master
         with:
           operating_system: midnightbsd
-          version: "${{ matrix.target-version }}.4"
+          version: ${{ matrix.midnightbsd-version }}
           shell: bash
-          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} midnightbsd-${{ matrix.target-version }}-amd64
+          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} midnightbsd-${{ matrix.midnightbsd-version }}-amd64
 
       - uses: actions/upload-artifact@v6
         with:
-          name: ppkg-core-${{ needs.base.outputs.release-version }}-midnightbsd-${{ matrix.target-version }}-amd64.tar.xz
-          path: ppkg-core-${{ needs.base.outputs.release-version }}-midnightbsd-${{ matrix.target-version }}-amd64.tar.xz
+          name: ppkg-core-${{ needs.base.outputs.release-version }}-midnightbsd-${{ matrix.midnightbsd-version }}-amd64.tar.xz
+          path: ppkg-core-${{ needs.base.outputs.release-version }}-midnightbsd-${{ matrix.midnightbsd-version }}-amd64.tar.xz
 
 
   cross:
@@ -137,17 +137,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['15.0', '13.5', '13.4', '13.3', '13.2']
+        freebsd-version: ['15.0', '13.5', '13.4', '13.3', '13.2']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
-      - run: .github/build-core.sh ${{ needs.base.outputs.release-version }} freebsd-${{ matrix.target-version }}-amd64
+      - run: .github/build-core.sh ${{ needs.base.outputs.release-version }} freebsd-${{ matrix.freebsd-version }}-amd64
 
       - uses: actions/upload-artifact@v6
         with:
-          name: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
-          path: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
+          name: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.freebsd-version }}-amd64.tar.xz
+          path: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.freebsd-version }}-amd64.tar.xz
 
 
   freebsd:
@@ -158,24 +158,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['15.1', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0']
-        # target-version: ['15.1', '15.0', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2']
+        freebsd-version: ['15.1', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0']
+        # freebsd-version: ['15.1', '15.0', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2']
         # https://github.com/cross-platform-actions/action?tab=readme-ov-file#freebsd-freebsd
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: cross-platform-actions/action@master
         with:
           operating_system: freebsd
-          version: ${{ matrix.target-version }}
+          version: ${{ matrix.freebsd-version }}
           shell: bash
-          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} freebsd-${{ matrix.target-version }}-amd64
+          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} freebsd-${{ matrix.freebsd-version }}-amd64
 
       - uses: actions/upload-artifact@v6
         with:
-          name: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
-          path: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
+          name: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.freebsd-version }}-amd64.tar.xz
+          path: ppkg-core-${{ needs.base.outputs.release-version }}-freebsd-${{ matrix.freebsd-version }}-amd64.tar.xz
 
 
   openbsd:
@@ -190,7 +190,7 @@ jobs:
         # https://cdn.openbsd.org/pub/OpenBSD/
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: cross-platform-actions/action@master
         with:
@@ -213,25 +213,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
+        netbsd-version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
         # https://ftp.netbsd.org/pub/NetBSD/
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: curl -LO https://curl.se/ca/cacert.pem
 
       - uses: cross-platform-actions/action@master
         with:
           operating_system: netbsd
-          version: ${{ matrix.target-version }}
+          version: ${{ matrix.netbsd-version }}
           shell: bash
-          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} netbsd-${{ matrix.target-version }}-amd64
+          run: .github/build-core.sh ${{ needs.base.outputs.release-version }} netbsd-${{ matrix.netbsd-version }}-amd64
 
       - uses: actions/upload-artifact@v6
         with:
-          name: ppkg-core-${{ needs.base.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64.tar.xz
-          path: ppkg-core-${{ needs.base.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64.tar.xz
+          name: ppkg-core-${{ needs.base.outputs.release-version }}-netbsd-${{ matrix.netbsd-version }}-amd64.tar.xz
+          path: ppkg-core-${{ needs.base.outputs.release-version }}-netbsd-${{ matrix.netbsd-version }}-amd64.tar.xz
 
 
   publish:

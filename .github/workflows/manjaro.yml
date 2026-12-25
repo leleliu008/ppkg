@@ -16,7 +16,7 @@ jobs:
       - run: pacman -Syyuu --noconfirm
       - run: pacman -S     --noconfirm curl gcc
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: ./ppkg --help
       - run: ./ppkg --version

@@ -17,7 +17,7 @@ jobs:
       #- run: emerge --sync
       #- run: emerge net-misc/curl sys-devel/gcc
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: ./ppkg --help
       - run: ./ppkg --version

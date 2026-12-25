@@ -21,7 +21,7 @@ jobs:
       - run: dnf -y update
       - run: dnf -y install curl g++
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: ./ppkg --help
       - run: ./ppkg --version

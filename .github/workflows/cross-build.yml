@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['15.1', '15.0', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2', '13.1', '13.0']
+        freebsd-version: ['15.1', '15.0', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2', '13.1', '13.0']
         pkg: [uctags, bsdtar]
 
     steps:
@@ -25,8 +25,8 @@ jobs:
 
       - run: ./ppkg setup
       - run: ./ppkg update
-      - run: ./ppkg install freebsd-${{ matrix.version }}-amd64/${{ matrix.pkg }} --static
-      - run: ./ppkg bundle  freebsd-${{ matrix.version }}-amd64/${{ matrix.pkg }} .tar.xz
+      - run: ./ppkg install freebsd-${{ matrix.freebsd-version }}-amd64/${{ matrix.pkg }} --static
+      - run: ./ppkg bundle  freebsd-${{ matrix.freebsd-version }}-amd64/${{ matrix.pkg }} .tar.xz
 
       - id: filename
         run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['8.0', '7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
+        openbsd-version: ['8.0', '7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
         pkg: [uctags, bsdtar]
 
     steps:
@@ -53,8 +53,8 @@ jobs:
 
       - run: ./ppkg setup
       - run: ./ppkg update
-      - run: ./ppkg install openbsd-${{ matrix.version }}-amd64/${{ matrix.pkg }}
-      - run: ./ppkg bundle  openbsd-${{ matrix.version }}-amd64/${{ matrix.pkg }} .tar.xz
+      - run: ./ppkg install openbsd-${{ matrix.openbsd-version }}-amd64/${{ matrix.pkg }}
+      - run: ./ppkg bundle  openbsd-${{ matrix.openbsd-version }}-amd64/${{ matrix.pkg }} .tar.xz
 
       - id: filename
         run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"
@@ -72,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
+        netbsd-version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
         pkg: [uctags, bsdtar]
 
     steps:
@@ -81,8 +81,8 @@ jobs:
 
       - run: ./ppkg setup
       - run: ./ppkg update
-      - run: ./ppkg install netbsd-${{ matrix.version }}-amd64/${{ matrix.pkg }} --static
-      - run: ./ppkg bundle  netbsd-${{ matrix.version }}-amd64/${{ matrix.pkg }} .tar.xz
+      - run: ./ppkg install netbsd-${{ matrix.netbsd-version }}-amd64/${{ matrix.pkg }} --static
+      - run: ./ppkg bundle  netbsd-${{ matrix.netbsd-version }}-amd64/${{ matrix.pkg }} .tar.xz
 
       - id: filename
         run: printf 'FILENAME=%s\n' "$(ls *.tar.xz)" >> "$GITHUB_OUTPUT"

@@ -18,11 +18,11 @@ jobs:
     container: opensuse/leap:${{ matrix.tag }}
 
     steps:
-      # curl tar gzip are used by actions/checkout@v5
+      # curl tar gzip are used by actions/checkout@v6
       - run: zypper update -y
       - run: zypper install -y curl tar gzip gcc-c++
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: ./ppkg --help
       - run: ./ppkg --version
